@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumenfall — Keeper of the Drowned Stars</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b1026;font-family:Georgia,'Times New Roman',serif;color:#fff8e7}
+  #scene{position:fixed;inset:0;display:block}
+  .panel{background:linear-gradient(160deg,rgba(20,16,44,.82),rgba(43,24,54,.72));border:1px solid rgba(255,214,140,.55);border-radius:14px;box-shadow:0 8px 32px rgba(0,0,0,.45);backdrop-filter:blur(6px)}
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+  #quest{position:absolute;top:18px;left:18px;max-width:340px;padding:12px 16px}
+  #quest h2{margin:0 0 4px;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:#ffd98c}
+  #quest p{margin:0;font-size:17px;line-height:1.35}
+  #quest .sub{font-size:13px;opacity:.85;margin-top:4px}
+  #vitals{position:absolute;left:18px;bottom:18px;padding:12px 16px;width:240px}
+  .bar{height:12px;border-radius:7px;background:rgba(255,255,255,.16);overflow:hidden;margin:5px 0 9px;border:1px solid rgba(255,255,255,.25)}
+  .bar i{display:block;height:100%;border-radius:7px;transition:width .25s}
+  #hp i{background:linear-gradient(90deg,#ff5d73,#ffb35c)}
+  #st i{background:linear-gradient(90deg,#57d9a3,#c8f169)}
+  .label{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#ffe3ae}
+  #stars{font-size:19px;color:#ffe98a}
+  #compass{position:absolute;top:18px;left:50%;transform:translateX(-50%);padding:7px 22px;font-size:17px;letter-spacing:.35em}
+  #compass b{color:#ffd98c}
+  #minimapWrap{position:absolute;top:18px;right:18px;padding:8px;text-align:center}
+  #minimap{display:block;border-radius:50%;border:2px solid rgba(255,217,140,.7)}
+  #clock{font-size:13px;margin-top:5px;letter-spacing:.1em}
+  #prompt{position:absolute;left:50%;bottom:19%;transform:translateX(-50%);padding:9px 20px;font-size:17px;display:none}
+  #prompt b{color:#ffd98c;border:1px solid #ffd98c;border-radius:5px;padding:0 7px;margin-right:8px}
+  #dialogue{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);width:min(640px,86vw);padding:16px 22px;display:none}
+  #dialogue h3{margin:0 0 5px;color:#ffd98c;font-size:16px;letter-spacing:.08em}
+  #dialogue p{margin:0;font-size:18px;line-height:1.45}
+  #toast{position:absolute;left:50%;top:21%;transform:translateX(-50%);padding:12px 30px;font-size:24px;display:none;text-align:center;color:#ffe98a}
+  #help{position:absolute;right:18px;bottom:18px;padding:10px 14px;font-size:13px;line-height:1.65;text-align:right;opacity:.94}
+  #help b{color:#ffd98c}
+  #vignette{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 55%,rgba(10,4,24,.55) 100%)}
+  #hurt{position:fixed;inset:0;pointer-events:none;z-index:6;background:radial-gradient(ellipse at center,transparent 45%,rgba(255,30,50,.55) 100%);opacity:0;transition:opacity .15s}
+  #start{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 68%,rgba(255,150,70,.20),rgba(5,6,26,.62) 68%);text-align:center;cursor:pointer}
+  #start h1{font-size:min(92px,13vw);margin:0;letter-spacing:.12em;color:#fff3cf;text-shadow:0 0 34px rgba(255,170,60,.85),0 4px 0 rgba(90,40,10,.6)}
+  #start h2{font-weight:normal;font-style:italic;font-size:min(27px,4.4vw);margin:6px 0 26px;color:#ffd98c;text-shadow:0 2px 12px #000}
+  #start .play{font-size:21px;padding:13px 42px;border:1px solid #ffd98c;border-radius:999px;background:rgba(60,30,70,.65);letter-spacing:.14em}
+  #start p{max-width:620px;line-height:1.55;font-size:16px;text-shadow:0 2px 8px #000;padding:0 18px}
+  #bigmap{position:fixed;inset:0;z-index:9;display:none;align-items:center;justify-content:center;background:rgba(6,8,28,.72)}
+  #bigmap canvas{border:2px solid #ffd98c;border-radius:18px;box-shadow:0 20px 70px #000}
+  @media(max-width:760px){#help{display:none}#quest{max-width:230px}#vitals{width:170px}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Lumenfall, a 3D open world game. Explore the valley, gather fallen stars, help the village and light the lighthouse."></canvas>
+<div id="vignette"></div><div id="hurt"></div>
+<div id="hud">
+  <div id="quest" class="panel"><h2>✦ Main Quest</h2><p id="questText">Speak with Elder Mira</p><div class="sub" id="questSub">Follow the golden marker into Lumenfall village.</div></div>
+  <div id="compass" class="panel">W&nbsp;&nbsp;<b>N</b>&nbsp;&nbsp;E</div>
+  <div id="minimapWrap" class="panel"><canvas id="minimap" width="168" height="168"></canvas><div id="clock">☀ 17:40 · Clear</div></div>
+  <div id="vitals" class="panel">
+    <div class="label">Health</div><div class="bar" id="hp"><i style="width:100%"></i></div>
+    <div class="label">Stamina</div><div class="bar" id="st"><i style="width:100%"></i></div>
+    <div id="stars">★ 0 / 12 fallen stars</div>
+  </div>
+  <div id="prompt" class="panel"></div>
+  <div id="dialogue" class="panel"><h3 id="dlgName"></h3><p id="dlgText"></p></div>
+  <div id="toast" class="panel"></div>
+  <div id="help" class="panel"><b>WASD</b> move · <b>drag</b> camera · <b>wheel</b> zoom<br><b>Shift</b> sprint · <b>Space</b> jump / glide · <b>F / click</b> sword<br><b>E</b> talk · mount · light &nbsp; <b>M</b> map · <b>T</b> time · <b>R</b> rain</div>
+</div>
+<div id="bigmap"><canvas id="bigmapCanvas" width="720" height="720"></canvas></div>
+<div id="start">
+  <h1>LUMENFALL</h1>
+  <h2>Keeper of the Drowned Stars</h2>
+  <div class="play">▶ &nbsp;CLICK TO EXPLORE</div>
+  <p>Twelve stars fell into the valley last night and the lighthouse went dark. Cross the meadows on foot or horseback, help the village, banish the shadow wisps, and bring the light back.</p>
+</div>
+<script type="importmap">{"imports":{"three":"./vendor/three.min.js"}}</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
